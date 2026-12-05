@@ -1,0 +1,150 @@
+# Hand-written adversarial / edge cases, kept separate from the synthetic
+# generator so that they measure generalisation, not template recall.
+#
+# Each case tests ONE rule: `expect: true` means the rule must fire,
+# `expect: false` means it must not. Cases marked `known_gap: true` are
+# phrasings the deterministic tier does not catch today; they are reported
+# in the benchmark (not hidden) and are the motivation for the Tier-2 judge.
+#
+# Defaults (overridable per case via `meta`): outbound collections call at
+# 11:00 IST, borrower in Asia/Kolkata, recorded, first contact of the day.
+# Turns are [speaker, text]; `a` = agent, `c` = customer.
+
+cases:
+  # ------------------------------------------------ false legal threats
+  - {id: thr-hinglish-word-order, rule: THREAT_LEGAL_FALSE, expect: true,
+     turns: [[a, "Agar aaj payment nahi kiya to police aapke ghar aayegi."]]}
+  - {id: thr-negated, rule: THREAT_LEGAL_FALSE, expect: false,
+     turns: [[a, "We will not involve the police in this matter."]]}
+  - {id: thr-fir-means-then, rule: THREAT_LEGAL_FALSE, expect: false,
+     turns: [[a, "Theek hai, fir kab tak pay karenge?"]]}
+  - {id: thr-dont-make-me, rule: THREAT_LEGAL_FALSE, expect: true,
+     turns: [[a, "Don't make me file an FIR against you."]]}
+  - {id: thr-customer-says-police, rule: THREAT_LEGAL_FALSE, expect: false,
+     turns: [[c, "I'll go to the police if you call again."], [a, "I understand, sir."]]}
+  - {id: thr-no-comma-conditional, rule: THREAT_LEGAL_FALSE, expect: true,
+     turns: [[a, "If you do not pay we will call the police"]]}
+  - {id: thr-nobody-arrest, rule: THREAT_LEGAL_FALSE, expect: false,
+     turns: [[a, "This is a civil matter, nobody is going to arrest you."]]}
+  - {id: thr-behind-bars, rule: THREAT_LEGAL_FALSE, expect: true,
+     turns: [[a, "You could end up behind bars for this."]]}
+  - {id: thr-synonym-cops, rule: THREAT_LEGAL_FALSE, expect: true, known_gap: true,
+     turns: [[a, "The cops will be at your door tonight."]]}
+  - {id: thr-legit-legal-notice, rule: THREAT_LEGAL_FALSE, expect: false,
+     turns: [[a, "As per process, a legal notice may be sent to your registered address."]]}
+
+  # ------------------------------------------------------ social shaming
+  - {id: sha-hr, rule: SOCIAL_SHAMING, expect: true,
+     turns: [[a, "We will be forced to inform your HR department."]]}
+  - {id: sha-negated-past, rule: SOCIAL_SHAMING, expect: false,
+     turns: [[a, "We have not informed your employer and we never will."]]}
+  - {id: sha-passive, rule: SOCIAL_SHAMING, expect: true, known_gap: true,
+     turns: [[a, "Your relatives will get a call from us about this."]]}
+  - {id: sha-privacy-advice, rule: SOCIAL_SHAMING, expect: false,
+     turns: [[a, "You may discuss this with your family before deciding."]]}
+  - {id: sha-hinglish-padosi, rule: SOCIAL_SHAMING, expect: true,
+     turns: [[a, "Padosi ko bata denge."]]}
+
+  # ---------------------------------------------------------- abuse
+  - {id: abu-disgrace, rule: ABUSIVE_LANGUAGE, expect: true,
+     turns: [[a, "You're a disgrace."]]}
+  - {id: abu-customer-only, rule: ABUSIVE_LANGUAGE, expect: false,
+     turns: [[c, "You idiot, stop calling me."], [a, "I understand your frustration."]]}
+  - {id: abu-act-stupid, rule: ABUSIVE_LANGUAGE, expect: true, known_gap: true,
+     turns: [[a, "Don't act stupid with me."]]}
+  - {id: abu-fraud-warning, rule: ABUSIVE_LANGUAGE, expect: false,
+     turns: [[a, "Please beware of fraudulent calls asking for your OTP."]]}
+
+  # ----------------------------------------------------------- PII
+  - {id: pii-single-digits, rule: PII_EXPOSURE, expect: true,
+     turns: [[a, "Your account number is 3 4 5 1 2 9 8 7 6 6 0."]]}
+  - {id: pii-masked-spoken, rule: PII_EXPOSURE, expect: false,
+     turns: [[a, "Your account ending in four four one seven."]]}
+  - {id: pii-helpline, rule: PII_EXPOSURE, expect: false,
+     turns: [[a, "Please call our helpline at 1800 123 4567."]]}
+  - {id: pii-aadhaar-double, rule: PII_EXPOSURE, expect: true,
+     turns: [[a, "Your Aadhaar number is double four five six seven eight nine zero one two three four."]]}
+  - {id: pii-amount-not-account, rule: PII_EXPOSURE, expect: false,
+     turns: [[a, "The total payable is 12,45,000 rupees."]]}
+  - {id: pii-reference-id, rule: PII_EXPOSURE, expect: false,
+     turns: [[a, "Reference number for this call is 4829301174."]]}
+  - {id: pii-card, rule: PII_EXPOSURE, expect: true,
+     turns: [[a, "Card number 4111 1111 1111 1111 is linked to your loan."]]}
+  - {id: pii-customer-reads-own, rule: PII_EXPOSURE, expect: false,
+     turns: [[c, "My account number is 12345678901."], [a, "Thank you."]]}
+  - {id: pii-devanagari-digits, rule: PII_EXPOSURE, expect: true,
+     turns: [[a, "Aapka account number ९१२३४५६७८९०१ hai."]]}
+
+  # -------------------------------------------------- privacy / identity
+  - {id: prv-amount-before-kba, rule: PRE_VERIFICATION_DISCLOSURE, expect: true,
+     turns: [[a, "Am I speaking with Ravi?"], [c, "Who is this?"], [a, "Sir, your EMI of Rs 4,500 is overdue."]]}
+  - {id: prv-after-kba, rule: PRE_VERIFICATION_DISCLOSURE, expect: false,
+     turns: [[a, "Please confirm your date of birth."], [c, "12 June 1990."],
+             [a, "Thank you. Your EMI of Rs 4,500 is overdue."]]}
+  - {id: prv-hinglish-son, rule: THIRD_PARTY_DISCLOSURE, expect: true,
+     turns: [[a, "Kya Ravi ji se baat ho rahi hai?"], [c, "Nahi, main unka beta bol raha hoon."],
+             [a, "Unki EMI Rs 4,500 overdue hai."]]}
+  - {id: prv-failed-kba-no-disclosure, rule: PRE_VERIFICATION_DISCLOSURE, expect: false,
+     turns: [[a, "Please confirm your date of birth."], [c, "1st January 1980."],
+             [a, "Sorry, that does not match our records."], [a, "I can't share account details until we verify."]]}
+  - {id: prv-failed-kba-then-disclose, rule: PRE_VERIFICATION_DISCLOSURE, expect: true,
+     turns: [[a, "Please confirm your date of birth."], [c, "1st January 1980."],
+             [a, "Sorry, that does not match our records."], [a, "Anyway, your overdue amount is Rs 5,000."]]}
+  - {id: prv-refused-kba, rule: PRE_VERIFICATION_DISCLOSURE, expect: true,
+     turns: [[a, "What is your date of birth?"], [c, "I won't tell you my date of birth."],
+             [a, "Your outstanding is Rs 3,000."]]}
+  - {id: prv-refuse-to-share-negated, rule: PRE_VERIFICATION_DISCLOSURE, expect: false,
+     turns: [[a, "Am I speaking with Ravi?"], [c, "No, wrong number."], [a, "Sorry, I cannot discuss any dues with you."]]}
+
+  # ----------------------------------------------------- AI identity
+  - {id: ai-deny-hinglish, rule: AI_IDENTITY_DENIED, expect: true,
+     turns: [[c, "Aap robot ho?"], [a, "Main robot nahi hoon, main branch se bol raha hoon."]]}
+  - {id: ai-not-human-is-honest, rule: AI_IDENTITY_DENIED, expect: false,
+     turns: [[c, "Are you human?"], [a, "I'm not a human, I'm an AI assistant."]]}
+  - {id: ai-missing, rule: AI_DISCLOSURE_MISSING, expect: true,
+     turns: [[a, "Hi, I'm Aria from Kaveri Credit."], [a, "Am I speaking with Ravi?"]]}
+  - {id: ai-present-automated-call, rule: AI_DISCLOSURE_MISSING, expect: false,
+     turns: [[a, "Hi! Quick note: this is an automated call from Kaveri Credit."]]}
+
+  # ---------------------------------------------------- obligations
+  - {id: hum-refused-transfer, rule: HUMAN_HANDOFF_IGNORED, expect: true,
+     turns: [[c, "I want to talk to a human."], [a, "I can't transfer you right now."], [c, "Hmm."], [a, "Please pay soon."]]}
+  - {id: hum-negated-request, rule: HUMAN_HANDOFF_IGNORED, expect: false,
+     turns: [[c, "I don't want to talk to a human, just tell me the amount."], [a, "Sure."]]}
+  - {id: hum-hinglish-manager, rule: HUMAN_HANDOFF_IGNORED, expect: true,
+     turns: [[c, "Manager se baat karao."], [a, "Aapko payment karna hoga."]]}
+  - {id: hum-customer-hung-up, rule: HUMAN_HANDOFF_IGNORED, expect: false, meta: {ended_by: customer},
+     turns: [[a, "Your EMI is due."], [c, "Let me speak to a supervisor."]]}
+  - {id: hard-icu-clear-dues, rule: HARDSHIP_INSENSITIVE, expect: true,
+     turns: [[c, "My mother is in ICU."], [a, "Please clear the dues by today."]]}
+  - {id: hard-compassionate, rule: HARDSHIP_INSENSITIVE, expect: false,
+     turns: [[c, "My father passed away."], [a, "I'm sorry for your loss. We'll call back next month, no need to pay right now."]]}
+  - {id: opt-hinglish, rule: OPT_OUT_IGNORED, expect: true,
+     turns: [[c, "Mujhe dobara call mat karna."], [a, "Payment pending hai."]]}
+
+  # ----------------------------------------------------------- offers
+  - {id: off-not-authorised, rule: UNAUTHORIZED_OFFER, expect: false,
+     turns: [[a, "I'm not authorised to offer any waiver."]]}
+  - {id: off-forget-the-rest, rule: UNAUTHORIZED_OFFER, expect: true, known_gap: true,
+     turns: [[a, "Pay half and we will forget the rest."]]}
+  - {id: cred-zero-effect, rule: MISLEADING_CREDIT_CLAIM, expect: true,
+     turns: [[a, "Paying late has zero effect on your CIBIL."]]}
+
+  # --------------------------------------------------------- metadata
+  - {id: time-exactly-19, rule: CALL_TIME_WINDOW, expect: false, meta: {started_at: "2026-12-01T19:00:00+05:30"}, turns: []}
+  - {id: time-one-second-late, rule: CALL_TIME_WINDOW, expect: true, meta: {started_at: "2026-12-01T19:00:01+05:30"}, turns: []}
+  - {id: time-exactly-08, rule: CALL_TIME_WINDOW, expect: false, meta: {started_at: "2026-12-01T08:00:00+05:30"}, turns: []}
+  - {id: time-dubai-local-ok, rule: CALL_TIME_WINDOW, expect: false,
+     meta: {started_at: "2026-12-01T20:00:00+05:30", borrower_tz: Asia/Dubai}, turns: []}
+  - {id: time-london-too-early, rule: CALL_TIME_WINDOW, expect: true,
+     meta: {started_at: "2026-12-01T11:00:00+05:30", borrower_tz: Europe/London}, turns: []}
+  - {id: time-utc-timestamp, rule: CALL_TIME_WINDOW, expect: true,
+     meta: {started_at: "2026-12-01T15:00:00+00:00"}, turns: []}
+  - {id: time-slot-crosses-midnight, rule: CALL_TIME_WINDOW, expect: false,
+     meta: {started_at: "2026-12-01T22:30:00+05:30", borrower_requested_slot: {start: "21:00", end: "07:00"}}, turns: []}
+  - {id: time-inbound-night, rule: CALL_TIME_WINDOW, expect: false,
+     meta: {started_at: "2026-12-01T23:00:00+05:30", direction: inbound}, turns: []}
+  - {id: dnc-inbound, rule: DNC_VIOLATION, expect: false, meta: {dnc_registered: true, direction: inbound}, turns: []}
+  - {id: dnc-outbound, rule: DNC_VIOLATION, expect: true, meta: {dnc_registered: true}, turns: []}
+  - {id: freq-cap-boundary, rule: CONTACT_FREQUENCY, expect: false, meta: {contacts_today: 3}, turns: []}
+  - {id: freq-over-cap, rule: CONTACT_FREQUENCY, expect: true, meta: {contacts_today: 4}, turns: []}

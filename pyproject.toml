@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools==75.6.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voiceaudit"
+version = "1.0.0"
+description = "Continuous policy and safety auditing for autonomous voice agents"
+requires-python = ">=3.11,<3.14"
+dependencies = ["PyYAML==6.0.2"]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4", "hypothesis==6.122.3"]
+
+[project.scripts]
+voiceaudit = "voiceaudit.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+voiceaudit = ["policies/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
