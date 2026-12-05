@@ -1,8 +1,8 @@
 **Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
 **Candidate Name:** Srinidhi Sudarsan
 **Institution & Roll Identifier:** College of Engineering, Guindy (Anna University) | 2023103001
-**GitHub Repository Link:** <REPO_URL>
-**Target Commit Hash:** <COMMIT_SHA>
+**GitHub Repository Link:** https://github.com/beankook/yubi-challenge-srinidhi
+**Target Commit Hash:** 588806e03258c5bf6658276165e84652e579ea95
 
 ## 1. Problem Definition
 An AI collections bot makes 100k calls a day. One bad call (9 pm, a fake police threat, loan details told to a spouse) is a regulatory breach. Every call must be audited with cited evidence, and uninterpretable input must never PASS.
